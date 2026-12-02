@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Хлебный завод</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235c3a21'/%3E%3Cpath d='M32 14v36M32 22c-6-2-10-6-10-10 4 0 8 3 10 8m0 2c6-2 10-6 10-10-4 0-8 3-10 8m0 10c-6-2-10-6-10-10 4 0 8 3 10 8m0 2c6-2 10-6 10-10-4 0-8 3-10 8m0 10c-6-2-10-6-10-10 4 0 8 3 10 8m0 2c6-2 10-6 10-10-4 0-8 3-10 8' stroke='%23f3c677' stroke-width='2.8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+</head>
+<body class="page-{{ request.endpoint }}">
+<header>
+    <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="18" cy="18" r="17" fill="#462a16" stroke="#e8be74" stroke-width="1.5"/>
+                <path d="M18 8v20M18 13c-3.8-1.2-6-3.6-6-6 2.5 0 4.8 1.8 6 4.8m0 1.2c3.8-1.2 6-3.6 6-6-2.5 0-4.8 1.8-6 4.8m0 5.5c-3.8-1.2-6-3.6-6-6 2.5 0 4.8 1.8 6 4.8m0 1.2c3.8-1.2 6-3.6 6-6-2.5 0-4.8 1.8-6 4.8m0 5.5c-3.8-1.2-6-3.6-6-6 2.5 0 4.8 1.8 6 4.8m0 1.2c3.8-1.2 6-3.6 6-6-2.5 0-4.8 1.8-6 4.8" stroke="#f3c677" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+        </span>
+        <span class="brand-text">
+            <span class="brand-title">Хлебный завод</span>
+            <span class="brand-sub">Учёт производства</span>
+        </span>
+    </div>
+    {% if session.get('user_id') %}
+    <nav>
+        {% if session.get('role') == 'finance' %}
+            <a href="{{ url_for('finance_page') }}">Финансы</a>
+            <a href="{{ url_for('dashboard') }}">Выпуск и аналитика</a>
+            <a href="{{ url_for('products_page') }}">Продукция</a>
+            <a href="{{ url_for('supplies_page') }}">Сырьё и склад</a>
+        {% else %}
+            <a href="{{ url_for('dashboard') }}">Выпуск и аналитика</a>
+            <a href="{{ url_for('batches_page') }}">Партии</a>
+            <a href="{{ url_for('products_page') }}">Продукция</a>
+            <a href="{{ url_for('supplies_page') }}">Сырьё и склад</a>
+            {% if session.get('role') == 'admin' %}
+                <a href="{{ url_for('finance_page') }}">Финансы</a>
+                <a href="{{ url_for('employees_page') }}">Сотрудники</a>
+                <a href="{{ url_for('users_page') }}">Пользователи</a>
+            {% endif %}
+        {% endif %}
+        <span class="user-badge">{{ session.get('full_name') }} ({{ ROLE_LABELS.get(session.get('role'), session.get('role')) }})</span>
+        <a href="{{ url_for('logout') }}">Выйти</a>
+    </nav>
+    {% endif %}
+</header>
+
+<main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ru.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    function attachRussianValidation(field) {
+        field.addEventListener("invalid", function () {
+            if (field.validity.valueMissing) field.setCustomValidity("Заполните это поле.");
+            else if (field.validity.rangeUnderflow) field.setCustomValidity("Значение должно быть не меньше " + field.min + ".");
+            else if (field.validity.tooShort) field.setCustomValidity("Введите не менее " + field.minLength + " символов.");
+            else field.setCustomValidity("Проверьте правильность заполнения поля.");
+        });
+        field.addEventListener("input", function () { field.setCustomValidity(""); });
+        field.addEventListener("change", function () { field.setCustomValidity(""); });
+    }
+
+    if (typeof flatpickr !== "undefined") {
+        flatpickr.localize(flatpickr.l10ns.ru);
+        document.querySelectorAll('input[type="date"]').forEach(function (el) {
+            const isReq = el.required;
+            el.required = false;
+            flatpickr(el, {
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "d.m.Y",
+                allowInput: true,
+                onReady: function (selectedDates, dateStr, instance) {
+                    if (instance.altInput) {
+                        instance.altInput.placeholder = "дд.мм.гггг";
+                        instance.altInput.required = isReq;
+                        attachRussianValidation(instance.altInput);
+                    }
+                }
+            });
+        });
+    }
+
+    document.querySelectorAll("input, select, textarea").forEach(attachRussianValidation);
+});
+</script>
+</body>
+</html>

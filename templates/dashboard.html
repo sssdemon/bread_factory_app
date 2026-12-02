@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Выпуск продукции</h1>
+
+{% if session.get('role') in ('admin', 'technologist') %}
+<div class="card">
+    <h2>Добавить запись о выпуске</h2>
+    <form method="post" action="{{ url_for('add_production') }}" class="form-grid">
+        <div>
+            <label>Партия</label>
+            <select name="batch_number" required>
+                {% for b in batches %}
+                    <option value="{{ b.batch_number }}">{{ b.batch_number }} ({{ b.quality_status }}, {{ b.oven_number }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Продукция</label>
+            <select name="product_id" required>
+                {% for p in products %}
+                    <option value="{{ p.product_id }}">{{ p.product_name }} ({{ p.product_category }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Расход сырья (кг)</label>
+            <input type="number" name="raw_material_quantity" min="1" required>
+        </div>
+        <div>
+            <label>Объём заказа (шт.)</label>
+            <input type="number" name="order_quantity" min="1" required>
+        </div>
+        <div>
+            <label>Клиент-получатель</label>
+            <input type="text" name="customer_name" required>
+        </div>
+        <div>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Журнал выпуска продукции</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Партия</th>
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Продукция</th>
+                <th>Сырьё (кг)</th>
+                <th>Заказ (шт.)</th>
+                {% if session.get('role') in ('admin', 'finance') %}
+                    <th>Выручка</th>
+                    <th>Прибыль</th>
+                    <th>Клиент</th>
+                {% endif %}
+                {% if session.get('role') in ('admin', 'technologist') %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in productions %}
+            <tr>
+                <td class="nowrap">{{ row.batch_number }}</td>
+                <td class="nowrap">{{ row.production_date }}</td>
+                <td>
+                    {% if row.quality_status == 'Проверен' %}<span class="badge badge-ok">{{ row.quality_status }}</span>
+                    {% elif row.quality_status == 'Отправлен' %}<span class="badge badge-ship">{{ row.quality_status }}</span>
+                    {% elif row.quality_status == 'Брак' %}<span class="badge badge-bad">{{ row.quality_status }}</span>
+                    {% else %}<span class="badge badge-warn">{{ row.quality_status }}</span>{% endif %}
+                </td>
+                <td class="nowrap">{{ row.product_name }}</td>
+                <td class="nowrap">{{ row.raw_material_quantity }}</td>
+                <td class="nowrap">{{ row.order_quantity }}</td>
+                {% if session.get('role') in ('admin', 'finance') %}
+                    <td class="nowrap">{{ row.total_sum }} ₽</td>
+                    <td class="num-pos nowrap">+{{ row.profit }} ₽</td>
+                    <td class="nowrap">{{ row.customer_name }}</td>
+                {% endif %}
+                {% if session.get('role') in ('admin', 'technologist') %}
+                <td>
+                    <form method="post" action="{{ url_for('delete_production', prod_id=row.production_id) }}" onsubmit="return confirm('Удалить запись?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>ТОП-5 выпусков по объёму заказа</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Партия</th>
+                <th>Продукция</th>
+                <th>Сырьё (кг)</th>
+                <th>Объём заказа (шт.)</th>
+                <th>Статус партии</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in top_production %}
+            <tr>
+                <td class="nowrap">{{ t.batch_number }}</td>
+                <td>{{ t.product_name }}</td>
+                <td>{{ t.raw_material_quantity }}</td>
+                <td>{{ t.order_quantity }}</td>
+                <td>{{ t.quality_status }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

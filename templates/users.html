@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Управление пользователями</h1>
+
+<div class="card">
+    <h2>Создать пользователя</h2>
+    <form method="post" class="form-grid" autocomplete="off">
+        <div>
+            <label>Логин</label>
+            <input type="text" name="username" autocomplete="off" required>
+        </div>
+        <div>
+            <label>Пароль</label>
+            <input type="password" name="password" minlength="4" autocomplete="new-password" required>
+        </div>
+        <div>
+            <label>ФИО</label>
+            <input type="text" name="full_name" required>
+        </div>
+        <div>
+            <label>Роль</label>
+            <select name="role_id" required>
+                {% for r in roles %}
+                    <option value="{{ r.role_id }}">
+                        {% if r.role_name == 'admin' %}Администратор: полный доступ
+                        {% elif r.role_name == 'technologist' %}Технолог: партии, продукция и склад
+                        {% else %}Финансовый менеджер: финансовая аналитика и отчётность{% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="submit">Создать</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Зарегистрированные пользователи</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Логин</th>
+                <th>ФИО</th>
+                <th>Роль</th>
+                <th>Создан</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td>{{ u.user_id }}</td>
+                <td>{{ u.username }}</td>
+                <td>{{ u.full_name }}</td>
+                <td>{{ ROLE_LABELS.get(u.role.role_name, u.role.role_name) }}</td>
+                <td>{{ u.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    {% if u.user_id != session.get('user_id') %}
+                    <form method="post" action="{{ url_for('delete_user', user_id=u.user_id) }}" onsubmit="return confirm('Удалить пользователя {{ u.username }}?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                    {% else %}
+                        <span class="muted">Текущий</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

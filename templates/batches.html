@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Производственные партии</h1>
+
+<div class="card">
+    <h2>Создать новую партию</h2>
+    <form method="post" action="{{ url_for('add_batch') }}" class="form-grid">
+        <div>
+            <label>Номер партии</label>
+            <input type="text" name="batch_number" required>
+        </div>
+        <div>
+            <label>Дата производства</label>
+            <input type="date" name="production_date" required>
+        </div>
+        <div>
+            <label>Срок годности до</label>
+            <input type="date" name="expiry_date" required>
+        </div>
+        <div>
+            <label>Печь</label>
+            <select name="oven_number" required>
+                <option value="Печь-1">Печь-1</option>
+                <option value="Печь-2">Печь-2</option>
+                <option value="Печь-3">Печь-3</option>
+            </select>
+        </div>
+        <div>
+            <label>Смена</label>
+            <select name="shift_number" required>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+            </select>
+        </div>
+        <div>
+            <label>Статус качества</label>
+            <select name="quality_status" required>
+                <option value="Принят">Принят</option>
+                <option value="Проверен">Проверен</option>
+                <option value="Отправлен">Отправлен</option>
+                <option value="Брак">Брак</option>
+            </select>
+        </div>
+        <div>
+            <label>Ответственный сотрудник</label>
+            <select name="employee_id" required>
+                {% for e in employees %}
+                    <option value="{{ e.employee_id }}">{{ e.employee_name }} ({{ e.employee_position }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="submit">Создать партию</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Список партий</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Партия</th>
+                <th>Даты (срок)</th>
+                <th>Печь / Смена</th>
+                <th>Ответственный</th>
+                <th>Статус</th>
+                <th>Рекомендация</th>
+                {% if session.get('role') == 'admin' %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in batches %}
+            <tr>
+                <td>{{ b.batch_number }}</td>
+                <td>{{ b.production_date }} → {{ b.expiry_date }} ({{ b.shelf_life_days }} дн.)</td>
+                <td>{{ b.oven_number }} / см. {{ b.shift_number }}</td>
+                <td>{{ b.employee_name }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('update_batch_status') }}" class="inline-form">
+                        <input type="hidden" name="batch_number" value="{{ b.batch_number }}">
+                        <select name="quality_status">
+                            <option value="Принят" {% if b.quality_status == 'Принят' %}selected{% endif %}>Принят</option>
+                            <option value="Проверен" {% if b.quality_status == 'Проверен' %}selected{% endif %}>Проверен</option>
+                            <option value="Отправлен" {% if b.quality_status == 'Отправлен' %}selected{% endif %}>Отправлен</option>
+                            <option value="Брак" {% if b.quality_status == 'Брак' %}selected{% endif %}>Брак</option>
+                        </select>
+                        <button type="submit" class="btn-small">Ок</button>
+                    </form>
+                </td>
+                <td>{{ b.recommendation }}</td>
+                {% if session.get('role') == 'admin' %}
+                <td>
+                    <form method="post" action="{{ url_for('delete_batch', batch_number=b.batch_number) }}" onsubmit="return confirm('Удалить партию {{ b.batch_number }}?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Фиксация брака и списанного сырья</h2>
+    {% if defect_batches %}
+    <form method="post" action="{{ url_for('add_defect_loss') }}" class="form-grid" style="margin-bottom: 18px;">
+        <div>
+            <label>Забракованная партия</label>
+            <select name="batch_number" required>
+                {% for dbatch in defect_batches %}
+                    <option value="{{ dbatch.batch_number }}">{{ dbatch.batch_number }} ({{ dbatch.oven_number }}, {{ dbatch.employee_name }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Списанное сырьё</label>
+            <select name="raw_material_name" required>
+                <option value="Мука пшеничная">Мука пшеничная</option>
+                <option value="Мука ржаная">Мука ржаная</option>
+                <option value="Мука высшего сорта">Мука высшего сорта</option>
+                <option value="Смесь зерновая">Смесь зерновая</option>
+            </select>
+        </div>
+        <div>
+            <label>Количество сырья (кг)</label>
+            <input type="number" name="raw_material_quantity" min="1" required>
+        </div>
+        <div>
+            <label>Причина брака</label>
+            <input type="text" name="reason" required>
+        </div>
+        <div>
+            <button type="submit">Зафиксировать брак</button>
+        </div>
+    </form>
+    {% else %}
+        <p class="hint">Забракованных партий сейчас нет.</p>
+    {% endif %}
+
+    {% if defect_losses %}
+    <table>
+        <thead>
+            <tr>
+                <th>Партия</th>
+                <th>Дата / Печь</th>
+                <th>Ответственный</th>
+                <th>Списанное сырьё</th>
+                <th>Кол-во (кг)</th>
+                <th>Причина брака</th>
+                {% if session.get('role') == 'admin' %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in defect_losses %}
+            <tr>
+                <td>{{ d.batch_number }}</td>
+                <td>{{ d.production_date }} / {{ d.oven_number }}</td>
+                <td>{{ d.employee_name }}</td>
+                <td>{{ d.raw_material_name }}</td>
+                <td>{{ d.raw_material_quantity }}</td>
+                <td>{{ d.reason }}</td>
+                {% if session.get('role') == 'admin' %}
+                <td>
+                    <form method="post" action="{{ url_for('delete_defect_loss', loss_id=d.loss_id) }}" onsubmit="return confirm('Удалить запись о браке?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p class="hint">Записи о браке пока не добавлены.</p>
+    {% endif %}
+</div>
+{% endblock %}

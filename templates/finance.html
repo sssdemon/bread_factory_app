@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Финансовая сводка — {{ period_label }}</h1>
+
+<div class="period-bar">
+    <a href="{{ url_for('finance_page', period='all') }}" class="period-btn {% if period == 'all' %}active{% endif %}">За всё время</a>
+    <a href="{{ url_for('finance_page', period='year') }}" class="period-btn {% if period == 'year' %}active{% endif %}">За текущий год</a>
+    <a href="{{ url_for('finance_page', period='month') }}" class="period-btn {% if period == 'month' %}active{% endif %}">За текущий месяц</a>
+    {% if monthly %}
+    <form method="get" action="{{ url_for('finance_page') }}" style="display: flex; gap: 6px; align-items: center;">
+        <input type="hidden" name="period" value="custom">
+        <select name="ym" class="period-select" onchange="this.form.submit()">
+            <option value="">Выбрать месяц...</option>
+            {% for m in monthly %}
+                <option value="{{ m.period_month }}" {% if period == 'custom' and selected_ym == m.period_month %}selected{% endif %}>
+                    {{ format_ym(m.period_month) }}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+    {% endif %}
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Общая выручка</div>
+        <div class="kpi-val">{{ totals.total_revenue }} ₽</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Себестоимость продукции</div>
+        <div class="kpi-val">{{ totals.total_cost }} ₽</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Зарплаты ({{ totals.months_count }} мес.)</div>
+        <div class="kpi-val">{{ totals.total_payroll }} ₽</div>
+    </div>
+    <div class="kpi-card kpi-red">
+        <div class="kpi-label">Убытки от брака</div>
+        <div class="kpi-val" style="color: #a50e0e;">{{ totals.total_defect_loss }} ₽</div>
+    </div>
+    <div class="kpi-card {% if totals.net_profit >= 0 %}kpi-green{% else %}kpi-red{% endif %}">
+        <div class="kpi-label">Чистая прибыль ({{ profitability }}%)</div>
+        <div class="kpi-val" style="color: {% if totals.net_profit >= 0 %}#1e6b34{% else %}#a50e0e{% endif %};">
+            {{ totals.net_profit }} ₽
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Прибыльность по видам продукции</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Продукция</th>
+                <th>Категория</th>
+                <th>Себест. / шт.</th>
+                <th>Цена / шт.</th>
+                <th>Выпущено (шт.)</th>
+                <th>Затраты (себест.)</th>
+                <th>Выручка</th>
+                <th>Валовая прибыль</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in by_product %}
+            <tr>
+                <td>{{ p.product_name }}</td>
+                <td>{{ p.product_category }}</td>
+                <td class="nowrap">{{ p.cost_price }} ₽</td>
+                <td class="nowrap">{{ p.product_price }} ₽</td>
+                <td>{{ p.total_qty }}</td>
+                <td class="nowrap">{{ p.total_cost }} ₽</td>
+                <td class="nowrap">{{ p.total_revenue }} ₽</td>
+                <td class="num-pos nowrap">+{{ p.gross_profit }} ₽</td>
+            </tr>
+            {% endfor %}
+            <tr class="table-total">
+                <td colspan="5">Итого по выпуску (до вычета ЗП и брака)</td>
+                <td class="nowrap">{{ totals.total_cost }} ₽</td>
+                <td class="nowrap">{{ totals.total_revenue }} ₽</td>
+                <td class="num-pos nowrap">+{{ totals.total_revenue - totals.total_cost }} ₽</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Фонд оплаты труда и корректировка окладов</h2>
+    {% if can_raise_salary %}
+        <p style="margin: 0 0 14px; font-size: 15px; color: #2d241e; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span class="badge badge-ok" style="font-size: 14px; font-weight: 600; padding: 5px 12px;">Рентабельность {{ profitability }}% ≥ {{ bonus_threshold | int }}%</span>
+            <span>Показатель выше порога — рекомендуется повышение окладов сотрудникам.</span>
+        </p>
+    {% else %}
+        <p style="margin: 0 0 14px; font-size: 15px; color: #2d241e; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span class="badge badge-warn" style="font-size: 14px; font-weight: 600; padding: 5px 12px;">Рентабельность {{ profitability }}% &lt; {{ bonus_threshold | int }}%</span>
+            <span>Показатель ниже порога — рекомендуется оптимизация ФОТ (понижение окладов).</span>
+        </p>
+    {% endif %}
+    <table>
+        <thead>
+            <tr>
+                <th>Сотрудник</th>
+                <th>Должность</th>
+                <th>Цех</th>
+                <th>Оклад / мес.</th>
+                <th>Месяцев</th>
+                <th>Начислено за период</th>
+                <th>Корректировка оклада</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for emp in payroll %}
+            <tr>
+                <td>{{ emp.employee_name }}</td>
+                <td>{{ emp.employee_position }}</td>
+                <td>{{ emp.department_name }}</td>
+                <td class="nowrap">{{ emp.monthly_salary }} ₽</td>
+                <td>{{ emp.months_count }}</td>
+                <td class="nowrap">{{ emp.period_salary }} ₽</td>
+                <td>
+                    <form method="post" action="{{ url_for('raise_salary') }}" class="inline-form">
+                        <input type="hidden" name="employee_id" value="{{ emp.employee_id }}">
+                        <input type="hidden" name="period" value="{{ period }}">
+                        <input type="hidden" name="ym" value="{{ selected_ym }}">
+                        <select name="percent">
+                            <option value="15">+15%</option>
+                            <option value="10">+10%</option>
+                            <option value="5" {% if can_raise_salary %}selected{% endif %}>+5%</option>
+                            <option value="-5" {% if not can_raise_salary %}selected{% endif %}>−5%</option>
+                            <option value="-10">−10%</option>
+                            <option value="-15">−15%</option>
+                        </select>
+                        <button type="submit" class="btn-small">Применить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            <tr class="table-total">
+                <td colspan="5">Итого расходы на оплату труда</td>
+                <td class="nowrap">{{ totals.total_payroll }} ₽</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Детализация убытков от брака</h2>
+    {% if defect_losses %}
+    <table>
+        <thead>
+            <tr>
+                <th>Партия</th>
+                <th>Дата / Печь</th>
+                <th>Ответственный</th>
+                <th>Списанное сырьё</th>
+                <th>Кол-во (кг)</th>
+                <th>Причина брака</th>
+                <th>Убыток</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in defect_losses %}
+            <tr>
+                <td class="nowrap">{{ d.batch_number }}</td>
+                <td class="nowrap">{{ d.production_date }} / {{ d.oven_number }}</td>
+                <td>{{ d.employee_name }}</td>
+                <td>{{ d.raw_material_name }}</td>
+                <td>{{ d.raw_material_quantity }}</td>
+                <td>{{ d.reason }}</td>
+                <td class="num-neg nowrap">{{ d.loss_amount }} ₽</td>
+            </tr>
+            {% endfor %}
+            <tr class="table-total">
+                <td colspan="6">Итого убытков от брака</td>
+                <td class="num-neg nowrap">{{ totals.total_defect_loss }} ₽</td>
+            </tr>
+        </tbody>
+    </table>
+    {% else %}
+        <p class="hint">За выбранный период убытков от брака не зафиксировано.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Помесячная сводка</h2>
+    {% if monthly %}
+    <table>
+        <thead>
+            <tr>
+                <th>Месяц</th>
+                <th>Выручка</th>
+                <th>Себестоимость</th>
+                <th>Зарплаты (ФОТ)</th>
+                <th>Убытки от брака</th>
+                <th>Чистая прибыль</th>
+                <th>Детали</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in monthly %}
+            <tr>
+                <td class="nowrap">{{ format_ym(m.period_month) }}</td>
+                <td class="nowrap">{{ m.revenue }} ₽</td>
+                <td class="nowrap">{{ m.cost }} ₽</td>
+                <td class="nowrap">{{ m.payroll }} ₽</td>
+                <td class="num-neg nowrap">{{ m.defect_loss }} ₽</td>
+                <td class="{% if m.net_profit >= 0 %}num-pos{% else %}num-neg{% endif %} nowrap">{{ m.net_profit }} ₽</td>
+                <td><a href="{{ url_for('finance_page', period='custom', ym=m.period_month) }}" class="period-btn" style="padding: 4px 10px; font-size: 12px;">Открыть</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p class="hint">Данных по месяцам пока нет.</p>
+    {% endif %}
+</div>
+{% endblock %}

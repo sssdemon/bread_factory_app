@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Справочник сотрудников</h1>
+
+<div class="card">
+    <h2>Добавить сотрудника</h2>
+    <form method="post" action="{{ url_for('add_employee') }}" class="form-grid">
+        <div>
+            <label>ФИО сотрудника</label>
+            <input type="text" name="employee_name" required>
+        </div>
+        <div>
+            <label>Должность</label>
+            <select name="employee_position" required>
+                <option value="Пекарь">Пекарь</option>
+                <option value="Старший пекарь">Старший пекарь</option>
+                <option value="Кондитер">Кондитер</option>
+                <option value="Технолог">Технолог</option>
+                <option value="Начальник смены">Начальник смены</option>
+            </select>
+        </div>
+        <div>
+            <label>Цех / подразделение</label>
+            <select name="department_name" required>
+                <option value="Цех выпечки">Цех выпечки</option>
+                <option value="Кондитерский цех">Кондитерский цех</option>
+                <option value="Лаборатория">Лаборатория</option>
+            </select>
+        </div>
+        <div>
+            <label>Оклад (₽/мес.)</label>
+            <input type="number" name="salary" min="1" required>
+        </div>
+        <div>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Список сотрудников</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Должность</th>
+                <th>Цех</th>
+                <th>Оклад (₽/мес.)</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in employees %}
+            <tr>
+                <td>{{ e.employee_id }}</td>
+                <td>{{ e.employee_name }}</td>
+                <td>{{ e.employee_position }}</td>
+                <td>{{ e.department_name }}</td>
+                <td>{{ e.salary }} ₽</td>
+                <td>
+                    <form method="post" action="{{ url_for('delete_employee', emp_id=e.employee_id) }}" onsubmit="return confirm('Удалить сотрудника?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            <tr class="table-total">
+                <td colspan="4">Итого фонд оплаты труда в месяц</td>
+                <td>{{ employees | sum(attribute='salary') }} ₽</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endblock %}

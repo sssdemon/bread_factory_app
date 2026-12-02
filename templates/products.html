@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Каталог хлебобулочной продукции</h1>
+
+{% if session.get('role') in ('admin', 'technologist') %}
+<div class="card">
+    <h2>Добавить продукцию</h2>
+    <form method="post" action="{{ url_for('add_product') }}" class="form-grid">
+        <div>
+            <label>Название</label>
+            <input type="text" name="product_name" required>
+        </div>
+        <div>
+            <label>Категория</label>
+            <select name="product_category" required>
+                <option value="Хлеб">Хлеб</option>
+                <option value="Батон">Батон</option>
+                <option value="Сдоба">Сдоба</option>
+                <option value="Кондитерские изделия">Кондитерские изделия</option>
+            </select>
+        </div>
+        <div>
+            <label>Себестоимость (₽)</label>
+            <input type="number" name="cost_price" min="1" required>
+        </div>
+        <div>
+            <label>Цена продажи (₽)</label>
+            <input type="number" name="product_price" min="1" required>
+        </div>
+        <div>
+            <label>Основное сырьё</label>
+            <select name="raw_material_name" required>
+                <option value="Мука пшеничная">Мука пшеничная</option>
+                <option value="Мука ржаная">Мука ржаная</option>
+                <option value="Мука высшего сорта">Мука высшего сорта</option>
+                <option value="Смесь зерновая">Смесь зерновая</option>
+            </select>
+        </div>
+        <div>
+            <button type="submit">Добавить</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Текущий каталог</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Категория</th>
+                <th>Себестоимость</th>
+                <th>Цена продажи</th>
+                <th>Наценка</th>
+                <th>Основное сырьё</th>
+                {% if session.get('role') == 'admin' %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in products %}
+            <tr>
+                <td>{{ p.product_id }}</td>
+                <td>{{ p.product_name }}</td>
+                <td>{{ p.product_category }}</td>
+                <td>{{ p.cost_price }} ₽</td>
+                <td>{{ p.product_price }} ₽</td>
+                <td class="num-pos">+{{ p.product_price - p.cost_price }} ₽</td>
+                <td>{{ p.raw_material_name }}</td>
+                {% if session.get('role') == 'admin' %}
+                <td>
+                    <form method="post" action="{{ url_for('delete_product', prod_id=p.product_id) }}" onsubmit="return confirm('Удалить продукцию?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

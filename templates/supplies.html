@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Сырьё и склад</h1>
+
+{% if session.get('role') in ('admin', 'technologist') %}
+<div class="card">
+    <h2>Оформить приход сырья</h2>
+    <form method="post" action="{{ url_for('add_supply') }}" class="form-grid">
+        <div>
+            <label>Вид сырья</label>
+            <select name="material_name" required>
+                <option value="Мука пшеничная">Мука пшеничная</option>
+                <option value="Мука ржаная">Мука ржаная</option>
+                <option value="Мука высшего сорта">Мука высшего сорта</option>
+                <option value="Смесь зерновая">Смесь зерновая</option>
+            </select>
+        </div>
+        <div>
+            <label>Поставщик</label>
+            <input type="text" name="supplier_name" required>
+        </div>
+        <div>
+            <label>Вес поставки (кг)</label>
+            <input type="number" name="quantity_kg" min="1" required>
+        </div>
+        <div>
+            <label>Цена за кг (₽)</label>
+            <input type="number" name="price_per_kg" min="1" required>
+        </div>
+        <div>
+            <label>Дата поставки</label>
+            <input type="date" name="supply_date" required>
+        </div>
+        <div>
+            <label>Срок годности до</label>
+            <input type="date" name="expiry_date" required>
+        </div>
+        <div>
+            <label>Принял сотрудник</label>
+            <select name="employee_id" required>
+                {% for e in employees %}
+                    <option value="{{ e.employee_id }}">{{ e.employee_name }} ({{ e.employee_position }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="submit">Оформить приход</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Текущие остатки сырья на складе</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Вид сырья</th>
+                <th>Поступило (кг)</th>
+                <th>В производство (кг)</th>
+                <th>Списано в брак (кг)</th>
+                <th>Остаток на складе (кг)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in stock %}
+            <tr>
+                <td>{{ s.material_name }}</td>
+                <td>{{ s.supplied_kg }}</td>
+                <td>{{ s.used_kg }}</td>
+                <td>{{ s.defect_kg }}</td>
+                <td>
+                    {% if s.remaining_kg < 0 %}<span class="badge badge-bad">{{ s.remaining_kg }} кг (дефицит)</span>
+                    {% elif s.remaining_kg < 100 %}<span class="badge badge-warn">{{ s.remaining_kg }} кг (мало)</span>
+                    {% else %}<span class="badge badge-ok">{{ s.remaining_kg }} кг</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Журнал поставок сырья</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Сырьё</th>
+                <th>Поставщик</th>
+                <th>Вес (кг)</th>
+                <th>Цена / кг</th>
+                <th>Сумма</th>
+                <th>Дата поставки</th>
+                <th>Годен до</th>
+                <th>Принял</th>
+                {% if session.get('role') == 'admin' %}<th>Действие</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for sup in supplies %}
+            <tr>
+                <td>{{ sup.supply_id }}</td>
+                <td>{{ sup.material_name }}</td>
+                <td>{{ sup.supplier_name }}</td>
+                <td>{{ sup.quantity_kg }}</td>
+                <td>{{ sup.price_per_kg }} ₽</td>
+                <td>{{ sup.total_cost }} ₽</td>
+                <td>{{ sup.supply_date }}</td>
+                <td>{{ sup.expiry_date }}</td>
+                <td>{{ sup.accepted_by }}</td>
+                {% if session.get('role') == 'admin' %}
+                <td>
+                    <form method="post" action="{{ url_for('delete_supply', supply_id=sup.supply_id) }}" onsubmit="return confirm('Удалить поставку?');">
+                        <button type="submit" class="btn-danger">Удалить</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
