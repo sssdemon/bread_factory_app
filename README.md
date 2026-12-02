@@ -23,11 +23,3 @@
 * **8 функций:** скалярные, табличные с фильтрацией по периоду и функция рекомендаций по партиям на `LANGUAGE plpython3u`.
 * **15 хранимых процедур CRUD** и **8 триггеров** (по одному на каждую таблицу).
 
-## Быстрый запуск
-1. Создайте базу `bread_factory_rz` в PostgreSQL и выполните скрипт `bread_factory_rz_full.sql`.
-2. Скопируйте `.env.example` в `.env` и укажите параметры подключения к PostgreSQL.
-3. Установите зависимости и запустите приложение:
-   ```bash
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   .\.venv\Scripts\python.exe app.py
