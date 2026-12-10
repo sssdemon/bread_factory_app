@@ -22,7 +22,9 @@
 * **10 представлений (`VIEW`):** раздельные представления под роли (`v_production_admin`, `v_production_finance`, `v_production_tech`), складские остатки (`v_stock_summary`), помесячная динамика (`v_finance_monthly`) и справочники.
 * **8 функций:** скалярные, табличные с фильтрацией по периоду и функция рекомендаций по партиям на `LANGUAGE plpython3u`.
 * **15 хранимых процедур CRUD** и **8 триггеров** (по одному на каждую таблицу).
-* <img width="1892" height="892" alt="image" src="https://github.com/user-attachments/assets/2db9a112-81db-4a36-ba73-eb71e66d69ff" />
+
+## Интерфейс
+<img width="1892" height="892" alt="image" src="https://github.com/user-attachments/assets/2db9a112-81db-4a36-ba73-eb71e66d69ff" />
 <img width="1897" height="826" alt="image" src="https://github.com/user-attachments/assets/f1a2a83c-1510-4435-aa22-83b76c33ee25" />
 <img width="1808" height="896" alt="image" src="https://github.com/user-attachments/assets/0362cea1-19fd-4424-8a8a-fae0d8ebce4f" />
 <img width="1856" height="897" alt="image" src="https://github.com/user-attachments/assets/fb645f41-f7e7-43e6-afca-c54caeb78f72" />
